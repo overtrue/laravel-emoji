@@ -9,12 +9,13 @@ permissions:
 
 jobs:
   tests:
-    name: PHP ${{ matrix.php }} / Laravel 13
+    name: PHP ${{ matrix.php }} / Laravel 13 / ${{ matrix.dependencies }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.3', '8.4', '8.5']
+        php: ['8.3', '8.4', '8.5', '8.6']
+        dependencies: [lowest, highest]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
@@ -24,10 +25,19 @@ jobs:
           tools: composer:v2
           coverage: none
       - name: Install dependencies
-        run: composer update --prefer-dist --no-interaction --no-progress
+        run: |
+          if [ "${{ matrix.dependencies }}" = "lowest" ]; then
+            composer update --prefer-dist --no-interaction --no-progress --prefer-lowest --prefer-stable
+          else
+            composer update --prefer-dist --no-interaction --no-progress
+          fi
       - run: composer validate --strict
-      - run: composer audit
+      - run: composer check-platform-reqs
+      - run: composer show guzzlehttp/guzzle --locked
+      - run: composer show laravel/framework --locked
+      - run: composer audit --locked --no-dev
+      - run: composer audit --locked
       - run: composer test
       - name: Check style
-        if: matrix.php == '8.3'
+        if: matrix.php == '8.3' && matrix.dependencies == 'highest'
         run: composer check-style
