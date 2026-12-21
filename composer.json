@@ -7,6 +7,9 @@
         "laravel/framework": "^13.0",
         "joypixels/emoji-toolkit": "^6.6"
     },
+    "conflict": {
+        "guzzlehttp/guzzle": ">=7.0.0 <7.19.1 || >=8.0.0 <8.8.1"
+    },
     "license": "MIT",
     "authors": [
         {
