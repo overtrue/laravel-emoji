@@ -4,7 +4,7 @@
     "type": "library",
     "require": {
         "php": "^8.3",
-        "laravel/framework": "^13.0",
+        "laravel/framework": "^13.46.0",
         "joypixels/emoji-toolkit": "^6.6"
     },
     "conflict": {
