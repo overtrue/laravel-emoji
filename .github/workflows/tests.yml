@@ -41,3 +41,60 @@ jobs:
       - name: Check style
         if: matrix.php == '8.3' && matrix.dependencies == 'highest'
         run: composer check-style
+
+  consumer:
+    name: Consumer / PHP ${{ matrix.php }} / Guzzle ${{ matrix.guzzle }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.3'
+            guzzle: '7.19.1'
+          - php: '8.4'
+            guzzle: '7.19.1'
+          - php: '8.4'
+            guzzle: '8.8.1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, dom, xml, xmlwriter
+          tools: composer:v2
+          coverage: none
+      - name: Resolve a standalone consumer at the security floor
+        env:
+          GUZZLE_VERSION: ${{ matrix.guzzle }}
+        run: |
+          composer validate --strict
+          consumer="$(mktemp -d)"
+          export consumer
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          config = {
+              "name": "validation/laravel-emoji-consumer",
+              "type": "project",
+              "repositories": [{
+                  "type": "path",
+                  "url": os.environ["GITHUB_WORKSPACE"],
+                  "options": {
+                      "symlink": False,
+                      "versions": {"overtrue/laravel-emoji": "3.0.1"}
+                  }
+              }],
+              "require": {
+                  "overtrue/laravel-emoji": "3.0.1",
+                  "laravel/framework": "13.46.0",
+                  "guzzlehttp/guzzle": os.environ["GUZZLE_VERSION"]
+              }
+          }
+          Path(os.environ["consumer"], "composer.json").write_text(json.dumps(config))
+          PY
+          cd "$consumer"
+          composer update --no-dev --prefer-dist --no-interaction --no-progress
+          composer check-platform-reqs --no-dev
+          composer show laravel/framework --locked
+          composer show guzzlehttp/guzzle --locked
+          composer audit --locked --no-dev
